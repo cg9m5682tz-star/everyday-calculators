@@ -89,6 +89,7 @@
     .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
     .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .field { display: grid; align-content: start; gap: 8px; }
+    .field.spaced { margin-top: 24px; }
     .field.full { grid-column: 1 / -1; }
     label { color: #454840; font-size: 12px; font-weight: 650; }
     input, select {
@@ -137,6 +138,7 @@
     @media (max-width: 500px) {
       .panel { padding: 21px 17px; }
       .fields, .fields.three { grid-template-columns: 1fr; }
+      .panel + .panel { margin-top: 18px; }
       .field.full { grid-column: auto; }
       .two-results { grid-template-columns: 1fr; }
       .inline-fields { grid-template-columns: 1fr 105px; }
@@ -223,7 +225,7 @@
             <div class="inline-fields"><input id="percent-rate" type="number" step="any" placeholder="Percent"><input id="percent-base" type="number" step="any" placeholder="Number"></div>
           </div>
           <div class="result" aria-live="polite"><span class="result-label">Percentage amount</span><span class="result-value" id="percent-result">Enter both values</span></div>
-          <div class="field" style="margin-top:24px">
+          <div class="field spaced">
             <label for="change-old">Percentage change from one value to another</label>
             <div class="inline-fields"><input id="change-old" type="number" step="any" placeholder="Starting value"><input id="change-new" type="number" step="any" placeholder="New value"></div>
           </div>
@@ -240,7 +242,7 @@
             <div class="field"><label for="date-end">End date</label><input id="date-end" type="date"></div>
           </div>
           <div class="result" aria-live="polite"><span class="result-label">Time between</span><span class="result-value" id="date-diff">Choose two dates</span></div>
-          <div class="field" style="margin-top:24px">
+          <div class="field spaced">
             <label for="date-offset">Add or subtract days from the start date</label>
             <div class="inline-fields"><input id="date-offset" type="number" step="1" placeholder="Number of days"><input id="date-offset-result" type="text" aria-label="Date after adding or subtracting days" readonly placeholder="Result date"></div>
           </div>
@@ -262,7 +264,7 @@
           </div>
           <p class="help">Estimate excludes taxes, fees, and other charges. Actual payments may differ.</p>
         </div>
-        <div class="panel" style="margin-top:18px">
+        <div class="panel">
           <h2 class="panel-heading">Compound interest</h2>
           <p class="panel-description">Estimate how savings grow when interest is added regularly. Amounts stay in the currency you enter.</p>
           <div class="fields">
@@ -284,17 +286,27 @@
   <script>
     (() => {
       const $ = (id) => document.getElementById(id);
+      const listen = (ids, handler, event = "input") =>
+        ids.forEach((id) => $(id).addEventListener(event, handler));
+      const setText = (ids, value) =>
+        ids.forEach((id) => $(id).textContent = value);
       const number = (id) => {
         const value = $(id).value.trim();
         return value === "" ? null : Number(value);
       };
       const valid = (...values) => values.every((value) => value !== null && Number.isFinite(value));
-      const formatted = (value, maximumFractionDigits = 2) =>
-        new Intl.NumberFormat(undefined, { maximumFractionDigits }).format(value);
-      const money = (value) => new Intl.NumberFormat(undefined, {
+      const numberFormatters = new Map();
+      const formatted = (value, maximumFractionDigits = 2) => {
+        if (!numberFormatters.has(maximumFractionDigits)) {
+          numberFormatters.set(maximumFractionDigits, new Intl.NumberFormat(undefined, { maximumFractionDigits }));
+        }
+        return numberFormatters.get(maximumFractionDigits).format(value);
+      };
+      const moneyFormat = new Intl.NumberFormat(undefined, {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
-      }).format(value);
+      });
+      const money = (value) => moneyFormat.format(value);
 
       const toolCopy = {
         basic: ["Basic arithmetic", "A quick, no-fuss way to work out the numbers."],
@@ -305,11 +317,13 @@
         finance: ["Finance", "Get a simple estimate for loans and savings."]
       };
 
-      document.querySelectorAll(".nav-button").forEach((button) => {
+      const navButtons = document.querySelectorAll(".nav-button");
+      const calculators = document.querySelectorAll(".calculator");
+      navButtons.forEach((button) => {
         button.addEventListener("click", () => {
           const tool = button.dataset.tool;
-          document.querySelectorAll(".nav-button").forEach((item) => item.removeAttribute("aria-current"));
-          document.querySelectorAll(".calculator").forEach((section) => section.classList.remove("active"));
+          navButtons.forEach((item) => item.removeAttribute("aria-current"));
+          calculators.forEach((section) => section.classList.remove("active"));
           button.setAttribute("aria-current", "page");
           $(tool).classList.add("active");
           $("page-title").textContent = toolCopy[tool][0];
@@ -317,6 +331,12 @@
         });
       });
 
+      const operations = {
+        add: (a, b) => a + b,
+        subtract: (a, b) => a - b,
+        multiply: (a, b) => a * b,
+        divide: (a, b) => a / b
+      };
       const basicResult = () => {
         const a = number("basic-a");
         const b = number("basic-b");
@@ -324,19 +344,13 @@
           $("basic-result").textContent = "Enter two numbers";
           return;
         }
-        const operations = {
-          add: () => a + b,
-          subtract: () => a - b,
-          multiply: () => a * b,
-          divide: () => a / b
-        };
         if ($("basic-op").value === "divide" && b === 0) {
           $("basic-result").textContent = "Cannot divide by zero";
           return;
         }
-        $("basic-result").textContent = formatted(operations[$("basic-op").value]());
+        $("basic-result").textContent = formatted(operations[$("basic-op").value](a, b));
       };
-      ["basic-a", "basic-b", "basic-op"].forEach((id) => $(id).addEventListener("input", basicResult));
+      listen(["basic-a", "basic-b", "basic-op"], basicResult);
 
       const unitDefinitions = {
         length: {
@@ -399,9 +413,9 @@
         }
         $("unit-result").textContent = `${formatted(result, 6)} ${unitDefinitions[category][to][0].match(/\((.*?)\)/)?.[1] || ""}`.trim();
       };
-      $("unit-category").addEventListener("change", populateUnits);
-      ["unit-from", "unit-to"].forEach((id) => $(id).addEventListener("change", convertUnit));
-      $("unit-value").addEventListener("input", convertUnit);
+      listen(["unit-category"], populateUnits, "change");
+      listen(["unit-from", "unit-to"], convertUnit, "change");
+      listen(["unit-value"], convertUnit);
       populateUnits();
 
       const updateTip = () => {
@@ -409,7 +423,7 @@
         const rate = number("tip-rate");
         const people = number("tip-people");
         if (!valid(bill, rate, people) || bill < 0 || rate < 0 || people < 1) {
-          ["tip-amount", "tip-total", "tip-share"].forEach((id) => $(id).textContent = "—");
+          setText(["tip-amount", "tip-total", "tip-share"], "—");
           return;
         }
         const tip = bill * rate / 100;
@@ -417,7 +431,7 @@
         $("tip-total").textContent = money(bill + tip);
         $("tip-share").textContent = money((bill + tip) / people);
       };
-      ["tip-bill", "tip-rate", "tip-people"].forEach((id) => $(id).addEventListener("input", updateTip));
+      listen(["tip-bill", "tip-rate", "tip-people"], updateTip);
 
       const updatePercentage = () => {
         const rate = number("percent-rate");
@@ -437,7 +451,7 @@
           $("change-direction").textContent = change > 0 ? " increase" : change < 0 ? " decrease" : " no change";
         }
       };
-      ["percent-rate", "percent-base", "change-old", "change-new"].forEach((id) => $(id).addEventListener("input", updatePercentage));
+      listen(["percent-rate", "percent-base", "change-old", "change-new"], updatePercentage);
 
       const parseDate = (id) => {
         const value = $(id).value;
@@ -464,15 +478,14 @@
           $("date-offset-result").value = formatDate(new Date(start + offset * 86400000));
         }
       };
-      ["date-start", "date-end", "date-offset"].forEach((id) => $(id).addEventListener("input", updateDate));
+      listen(["date-start", "date-end", "date-offset"], updateDate);
 
       const updateLoan = () => {
         const principal = number("loan-amount");
         const annualRate = number("loan-rate");
         const years = number("loan-years");
         if (!valid(principal, annualRate, years) || principal < 0 || annualRate < 0 || years <= 0) {
-          $("loan-payment").textContent = "—";
-          $("loan-interest").textContent = "—";
+          setText(["loan-payment", "loan-interest"], "—");
           return;
         }
         const count = years * 12;
@@ -483,7 +496,7 @@
         $("loan-payment").textContent = money(payment);
         $("loan-interest").textContent = money(payment * count - principal);
       };
-      ["loan-amount", "loan-rate", "loan-years"].forEach((id) => $(id).addEventListener("input", updateLoan));
+      listen(["loan-amount", "loan-rate", "loan-years"], updateLoan);
 
       const updateCompound = () => {
         const principal = number("compound-principal");
@@ -491,15 +504,14 @@
         const years = number("compound-years");
         const frequency = number("compound-frequency");
         if (!valid(principal, annualRate, years, frequency) || principal < 0 || annualRate < 0 || years < 0) {
-          $("compound-total").textContent = "—";
-          $("compound-earned").textContent = "—";
+          setText(["compound-total", "compound-earned"], "—");
           return;
         }
         const futureValue = principal * Math.pow(1 + annualRate / 100 / frequency, frequency * years);
         $("compound-total").textContent = money(futureValue);
         $("compound-earned").textContent = money(futureValue - principal);
       };
-      ["compound-principal", "compound-rate", "compound-years", "compound-frequency"].forEach((id) => $(id).addEventListener("input", updateCompound));
+      listen(["compound-principal", "compound-rate", "compound-years", "compound-frequency"], updateCompound);
     })();
   </script>
 </body>
