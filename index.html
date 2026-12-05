@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f4f0">
-  <title>Everyday Calculators</title>
+  <title>Smart Finance Lab</title>
   <style>
     :root {
       color-scheme: light;
@@ -122,7 +122,33 @@
     .two-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
     .two-results .result { min-height: 88px; margin: 0; align-items: flex-start; flex-direction: column; justify-content: center; }
     .two-results .result-value { font-size: 21px; text-align: left; }
+    .three-results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
+    .three-results .result { min-height: 84px; margin: 0; align-items: flex-start; flex-direction: column; justify-content: center; }
+    .three-results .result-value { font-size: 19px; text-align: left; }
     .inline-fields { display: grid; grid-template-columns: 1fr 130px; gap: 10px; }
+    .action-button, .remove-button {
+      min-height: 42px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--green);
+      color: #fff;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .action-button:hover { background: #24563c; }
+    .remove-button { min-height: 32px; padding: 0 10px; background: #f7eeee; color: #8b3c3c; font-size: 12px; }
+    .table-wrap { overflow-x: auto; margin-top: 18px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+    th, td { padding: 11px 9px; border-bottom: 1px solid var(--line); text-align: right; }
+    th { color: var(--muted); font-weight: 650; }
+    th:first-child, td:first-child { text-align: left; }
+    .assistant-log { display: grid; max-height: 360px; gap: 12px; overflow-y: auto; margin: 18px 0; }
+    .assistant-message { max-width: 90%; padding: 12px 14px; border-radius: 12px; background: #f2f4ef; font-size: 13px; line-height: 1.55; white-space: pre-wrap; }
+    .assistant-message.user { justify-self: end; background: var(--green-light); }
+    .assistant-compose { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+    .status { min-height: 18px; color: var(--muted); font-size: 12px; }
+    .hidden { display: none !important; }
     .footer { margin-top: 26px; color: #989a92; font-size: 11px; }
 
     @media (max-width: 760px) {
@@ -141,7 +167,9 @@
       .panel + .panel { margin-top: 18px; }
       .field.full { grid-column: auto; }
       .two-results { grid-template-columns: 1fr; }
+      .three-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .inline-fields { grid-template-columns: 1fr 105px; }
+      .assistant-compose { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -151,8 +179,8 @@
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">÷</div>
         <div>
-          <div class="brand-name">Everyday Calculators</div>
-          <div class="brand-caption">Small tools, clear answers</div>
+          <div class="brand-name">Smart Finance Lab</div>
+          <div class="brand-caption">Clear answers for money decisions</div>
         </div>
       </div>
       <div class="nav-label">TOOLS</div>
@@ -162,9 +190,10 @@
         <button class="nav-button" data-tool="tip"><span class="nav-icon">％</span>Tip &amp; split</button>
         <button class="nav-button" data-tool="percentage"><span class="nav-icon">◉</span>Percentages</button>
         <button class="nav-button" data-tool="date"><span class="nav-icon">▦</span>Date &amp; time</button>
-        <button class="nav-button" data-tool="finance"><span class="nav-icon">＄</span>Finance</button>
+        <button class="nav-button" data-tool="finance"><span class="nav-icon">＄</span>Finance Lab</button>
+        <button class="nav-button" data-tool="advisor"><span class="nav-icon">✦</span>Finance Guide</button>
       </nav>
-      <p class="sidebar-note">Straightforward calculators for everyday questions. Your inputs stay on this device.</p>
+      <p class="sidebar-note">Finance tools for planning and learning. Portfolio data stays on this device; prices are entered manually.</p>
     </aside>
 
     <main>
@@ -251,22 +280,60 @@
 
       <section class="calculator" id="finance" aria-labelledby="finance-heading">
         <div class="panel">
-          <h2 class="panel-heading" id="finance-heading">Loan payment estimate</h2>
-          <p class="panel-description">Estimate monthly payments and total interest for a fixed-rate loan. Amounts stay in the currency you enter.</p>
+          <h2 class="panel-heading" id="finance-heading">Loan planner</h2>
+          <p class="panel-description">Compare a standard fixed-rate payment with the effect of paying extra each month. Amounts use the currency entered.</p>
           <div class="fields">
             <div class="field"><label for="loan-amount">Loan amount</label><input id="loan-amount" type="number" min="0" step="any" placeholder="e.g. 25000"></div>
             <div class="field"><label for="loan-rate">Annual interest rate (%)</label><input id="loan-rate" type="number" min="0" step="any" placeholder="e.g. 6.5"></div>
-            <div class="field"><label for="loan-years">Loan term (years)</label><input id="loan-years" type="number" min="0" step="any" placeholder="e.g. 5"></div>
+            <div class="field"><label for="loan-years">Loan term (years)</label><input id="loan-years" type="number" min="0" max="100" step="any" placeholder="e.g. 5"></div>
+            <div class="field"><label for="loan-extra">Extra payment each month</label><input id="loan-extra" type="number" min="0" step="any" value="0"></div>
           </div>
-          <div class="two-results" aria-live="polite">
-            <div class="result"><span class="result-label">Monthly payment</span><span class="result-value" id="loan-payment">—</span></div>
-            <div class="result"><span class="result-label">Total interest</span><span class="result-value" id="loan-interest">—</span></div>
+          <div class="two-results three-results" aria-live="polite">
+            <div class="result"><span class="result-label">Base monthly payment</span><span class="result-value" id="loan-payment">—</span></div>
+            <div class="result"><span class="result-label">Interest, standard</span><span class="result-value" id="loan-interest">—</span></div>
+            <div class="result"><span class="result-label">Interest with extra</span><span class="result-value" id="loan-extra-interest">—</span></div>
+            <div class="result"><span class="result-label">Payoff with extra</span><span class="result-value" id="loan-payoff">—</span></div>
           </div>
-          <p class="help">Estimate excludes taxes, fees, and other charges. Actual payments may differ.</p>
+          <p class="help">Estimate excludes taxes, fees, and other charges. Actual lender schedules may differ.</p>
         </div>
         <div class="panel">
-          <h2 class="panel-heading">Compound interest</h2>
-          <p class="panel-description">Estimate how savings grow when interest is added regularly. Amounts stay in the currency you enter.</p>
+          <h2 class="panel-heading">European options &amp; Greeks</h2>
+          <p class="panel-description">Estimate a European call or put with Black–Scholes, including continuous dividend yield. Rates and volatility are annualized.</p>
+          <div class="fields three">
+            <div class="field"><label for="option-type">Contract</label><select id="option-type"><option value="call">Call</option><option value="put">Put</option></select></div>
+            <div class="field"><label for="option-spot">Underlying price</label><input id="option-spot" type="number" min="0" step="any" placeholder="e.g. 100"></div>
+            <div class="field"><label for="option-strike">Strike price</label><input id="option-strike" type="number" min="0" step="any" placeholder="e.g. 105"></div>
+            <div class="field"><label for="option-days">Days to expiry</label><input id="option-days" type="number" min="0" step="any" placeholder="e.g. 90"></div>
+            <div class="field"><label for="option-volatility">Volatility (%)</label><input id="option-volatility" type="number" min="0" step="any" placeholder="e.g. 25"></div>
+            <div class="field"><label for="option-rate">Risk-free rate (%)</label><input id="option-rate" type="number" step="any" value="4"></div>
+            <div class="field"><label for="option-dividend">Dividend yield (%)</label><input id="option-dividend" type="number" step="any" value="0"></div>
+          </div>
+          <div class="three-results" aria-live="polite">
+            <div class="result"><span class="result-label">Theoretical price</span><span class="result-value" id="option-price">—</span></div>
+            <div class="result"><span class="result-label">Delta</span><span class="result-value" id="option-delta">—</span></div>
+            <div class="result"><span class="result-label">Gamma</span><span class="result-value" id="option-gamma">—</span></div>
+            <div class="result"><span class="result-label">Vega / 1% vol</span><span class="result-value" id="option-vega">—</span></div>
+            <div class="result"><span class="result-label">Theta / day</span><span class="result-value" id="option-theta">—</span></div>
+            <div class="result"><span class="result-label">Rho / 1% rate</span><span class="result-value" id="option-rho">—</span></div>
+          </div>
+          <p class="help">Greeks are per underlying share. Model values are estimates, not market quotes or trading advice; early exercise and transaction costs are not modeled.</p>
+        </div>
+        <div class="panel">
+          <h2 class="panel-heading">Cash-flow valuation</h2>
+          <p class="panel-description">Calculate net present value and an estimated internal rate of return for annual cash flows.</p>
+          <div class="fields">
+            <div class="field full"><label for="cash-flows">Cash flows by year, comma-separated (start with initial outflow)</label><input id="cash-flows" type="text" value="-10000, 3000, 3500, 4500" inputmode="decimal"></div>
+            <div class="field"><label for="discount-rate">Discount rate (%)</label><input id="discount-rate" type="number" step="any" value="8"></div>
+          </div>
+          <div class="two-results" aria-live="polite">
+            <div class="result"><span class="result-label">Net present value</span><span class="result-value" id="cash-npv">—</span></div>
+            <div class="result"><span class="result-label">Internal rate of return</span><span class="result-value" id="cash-irr">—</span></div>
+          </div>
+          <p class="help">IRR is shown only for conventional cash flows with one sign change. Include the initial investment as a negative year-zero value.</p>
+        </div>
+        <div class="panel">
+          <h2 class="panel-heading">Compound growth</h2>
+          <p class="panel-description">Project savings with regular compounding. Amounts use the currency entered.</p>
           <div class="fields">
             <div class="field"><label for="compound-principal">Starting amount</label><input id="compound-principal" type="number" min="0" step="any" placeholder="e.g. 1000"></div>
             <div class="field"><label for="compound-rate">Annual interest rate (%)</label><input id="compound-rate" type="number" min="0" step="any" placeholder="e.g. 4"></div>
@@ -277,6 +344,49 @@
             <div class="result"><span class="result-label">Future value</span><span class="result-value" id="compound-total">—</span></div>
             <div class="result"><span class="result-label">Interest earned</span><span class="result-value" id="compound-earned">—</span></div>
           </div>
+        </div>
+        <div class="panel">
+          <h2 class="panel-heading">Manual stock portfolio</h2>
+          <p class="panel-description">Track positions with prices you enter. This app does not fetch live market data.</p>
+          <form id="portfolio-form">
+            <div class="fields">
+              <div class="field"><label for="stock-symbol">Ticker</label><input id="stock-symbol" type="text" maxlength="12" placeholder="e.g. AAPL" required></div>
+              <div class="field"><label for="stock-shares">Shares</label><input id="stock-shares" type="number" min="0.000001" step="any" placeholder="e.g. 10" required></div>
+              <div class="field"><label for="stock-cost">Average cost per share</label><input id="stock-cost" type="number" min="0" step="any" placeholder="e.g. 150" required></div>
+              <div class="field"><label for="stock-price">Current price</label><input id="stock-price" type="number" min="0" step="any" placeholder="e.g. 175" required></div>
+            </div>
+            <button class="action-button" type="submit">Add position</button>
+          </form>
+          <div class="three-results" aria-live="polite">
+            <div class="result"><span class="result-label">Portfolio value</span><span class="result-value" id="portfolio-value">0.00</span></div>
+            <div class="result"><span class="result-label">Cost basis</span><span class="result-value" id="portfolio-cost">0.00</span></div>
+            <div class="result"><span class="result-label">Unrealized gain / loss</span><span class="result-value" id="portfolio-gain">0.00</span></div>
+          </div>
+          <p class="status" id="portfolio-status" role="status"></p>
+          <p class="help hidden" id="portfolio-empty">No positions yet. Add one above to start tracking.</p>
+          <div class="table-wrap">
+            <table id="portfolio-table" class="hidden">
+              <thead><tr><th>Ticker</th><th>Shares</th><th>Price</th><th>Market value</th><th>Gain / loss</th><th></th></tr></thead>
+              <tbody id="portfolio-rows"></tbody>
+            </table>
+          </div>
+          <button class="remove-button hidden" id="portfolio-clear" type="button">Clear portfolio</button>
+        </div>
+      </section>
+      <section class="calculator" id="advisor" aria-labelledby="advisor-heading">
+        <div class="panel">
+          <h2 class="panel-heading" id="advisor-heading">Finance guide</h2>
+          <p class="panel-description">Ask about loans, option Greeks, portfolio returns, NPV, or compound growth. This private, rules-based guide runs in your browser; it is not a generative AI model or financial adviser.</p>
+          <div class="assistant-log" id="assistant-log" aria-live="polite">
+            <div class="assistant-message">Hi! I can explain the formulas used here and summarize your entered figures. Try asking about loan payments, options, your portfolio, NPV/IRR, or compound growth.</div>
+          </div>
+          <form id="assistant-form">
+            <div class="assistant-compose">
+              <input id="assistant-question" type="text" autocomplete="off" placeholder="Ask a finance question…" required>
+              <button class="action-button" type="submit">Ask</button>
+            </div>
+          </form>
+          <p class="help">No data is sent to an AI service. For education only—not personalized investment, tax, or legal advice.</p>
         </div>
       </section>
       <p class="footer">Works offline · Calculations happen in your browser</p>
@@ -314,7 +424,8 @@
         tip: ["Tip & bill split", "Work out a tip and split the bill with ease."],
         percentage: ["Percentages", "Work out percentages and compare changes."],
         date: ["Date & time", "Count days between dates or plan ahead."],
-        finance: ["Finance", "Get a simple estimate for loans and savings."]
+        finance: ["Finance Lab", "Analyze loans, options, investments, and your portfolio."],
+        advisor: ["Finance Guide", "Get private, on-device explanations of common finance concepts."]
       };
 
       const navButtons = document.querySelectorAll(".nav-button");
@@ -484,19 +595,37 @@
         const principal = number("loan-amount");
         const annualRate = number("loan-rate");
         const years = number("loan-years");
-        if (!valid(principal, annualRate, years) || principal < 0 || annualRate < 0 || years <= 0) {
-          setText(["loan-payment", "loan-interest"], "—");
+        const extra = number("loan-extra");
+        if (!valid(principal, annualRate, years, extra) || principal < 0 || annualRate < 0 || years <= 0 || years > 100 || extra < 0) {
+          setText(["loan-payment", "loan-interest", "loan-extra-interest", "loan-payoff"], "—");
           return;
         }
-        const count = years * 12;
+        const count = Math.round(years * 12);
         const monthlyRate = annualRate / 100 / 12;
         const payment = monthlyRate === 0
           ? principal / count
           : principal * monthlyRate / (1 - Math.pow(1 + monthlyRate, -count));
         $("loan-payment").textContent = money(payment);
-        $("loan-interest").textContent = money(payment * count - principal);
+        $("loan-interest").textContent = money(Math.max(0, payment * count - principal));
+        let balance = principal;
+        let extraInterest = 0;
+        let elapsed = 0;
+        while (balance > 0.005 && elapsed < count) {
+          const interest = balance * monthlyRate;
+          balance = Math.max(0, balance + interest - Math.min(balance + interest, payment + extra));
+          extraInterest += interest;
+          elapsed++;
+        }
+        $("loan-extra-interest").textContent = money(extraInterest);
+        const payoffYears = Math.floor(elapsed / 12);
+        const payoffMonths = elapsed % 12;
+        $("loan-payoff").textContent = principal === 0
+          ? "0 months"
+          : payoffYears
+            ? `${payoffYears}y${payoffMonths ? ` ${payoffMonths}m` : ""}`
+            : `${payoffMonths} months`;
       };
-      listen(["loan-amount", "loan-rate", "loan-years"], updateLoan);
+      listen(["loan-amount", "loan-rate", "loan-years", "loan-extra"], updateLoan);
 
       const updateCompound = () => {
         const principal = number("compound-principal");
@@ -512,6 +641,255 @@
         $("compound-earned").textContent = money(futureValue - principal);
       };
       listen(["compound-principal", "compound-rate", "compound-years", "compound-frequency"], updateCompound);
+
+      const normalCdf = (value) => {
+        const x = Math.abs(value);
+        const t = 1 / (1 + 0.2316419 * x);
+        const density = Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+        const tail = density * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+        return value >= 0 ? 1 - tail : tail;
+      };
+      const normalDensity = (value) => Math.exp(-value * value / 2) / Math.sqrt(2 * Math.PI);
+      const updateOptions = () => {
+        const spot = number("option-spot");
+        const strike = number("option-strike");
+        const days = number("option-days");
+        const volatility = number("option-volatility");
+        const rate = number("option-rate");
+        const dividendYield = number("option-dividend");
+        const outputs = ["option-price", "option-delta", "option-gamma", "option-vega", "option-theta", "option-rho"];
+        if (!valid(spot, strike, days, volatility, rate, dividendYield) || spot <= 0 || strike <= 0 || days <= 0 || volatility <= 0) {
+          setText(outputs, "—");
+          return;
+        }
+        const time = days / 365;
+        const sigma = volatility / 100;
+        const riskFreeRate = rate / 100;
+        const yieldRate = dividendYield / 100;
+        const rootTime = Math.sqrt(time);
+        const d1 = (Math.log(spot / strike) + (riskFreeRate - yieldRate + sigma * sigma / 2) * time) / (sigma * rootTime);
+        const d2 = d1 - sigma * rootTime;
+        const discount = Math.exp(-riskFreeRate * time);
+        const dividendDiscount = Math.exp(-yieldRate * time);
+        const density = normalDensity(d1);
+        const isCall = $("option-type").value === "call";
+        const delta = dividendDiscount * (isCall ? normalCdf(d1) : normalCdf(d1) - 1);
+        const price = isCall
+          ? spot * dividendDiscount * normalCdf(d1) - strike * discount * normalCdf(d2)
+          : strike * discount * normalCdf(-d2) - spot * dividendDiscount * normalCdf(-d1);
+        const gamma = dividendDiscount * density / (spot * sigma * rootTime);
+        const vega = dividendDiscount * spot * density * rootTime / 100;
+        const theta = isCall
+          ? (-spot * dividendDiscount * density * sigma / (2 * rootTime) -
+            riskFreeRate * strike * discount * normalCdf(d2) +
+            yieldRate * spot * dividendDiscount * normalCdf(d1)) / 365
+          : (-spot * dividendDiscount * density * sigma / (2 * rootTime) +
+            riskFreeRate * strike * discount * normalCdf(-d2) -
+            yieldRate * spot * dividendDiscount * normalCdf(-d1)) / 365;
+        const rho = (isCall ? 1 : -1) * strike * time * discount * normalCdf(isCall ? d2 : -d2) / 100;
+        $("option-price").textContent = money(Math.max(0, price));
+        $("option-delta").textContent = formatted(delta, 4);
+        $("option-gamma").textContent = formatted(gamma, 6);
+        $("option-vega").textContent = formatted(vega, 4);
+        $("option-theta").textContent = formatted(theta, 4);
+        $("option-rho").textContent = formatted(rho, 4);
+      };
+      listen(["option-spot", "option-strike", "option-days", "option-volatility", "option-rate", "option-dividend", "option-type"], updateOptions);
+
+      const cashFlowNpv = (flows, rate) =>
+        flows.reduce((total, flow, year) => total + flow / Math.pow(1 + rate, year), 0);
+      const cashFlowIrr = (flows) => {
+        const signs = flows.filter((flow) => flow !== 0).map(Math.sign);
+        const changes = signs.reduce((total, sign, index) =>
+          total + (index > 0 && sign !== signs[index - 1] ? 1 : 0), 0);
+        if (flows[0] >= 0 || changes !== 1) return null;
+        let low = -0.9999;
+        let high = 1;
+        let lowValue = cashFlowNpv(flows, low);
+        let highValue = cashFlowNpv(flows, high);
+        while (lowValue * highValue > 0 && high < 1_000_000) {
+          high = high * 2 + 1;
+          highValue = cashFlowNpv(flows, high);
+        }
+        if (lowValue * highValue > 0) return null;
+        for (let iteration = 0; iteration < 100; iteration++) {
+          const middle = (low + high) / 2;
+          const middleValue = cashFlowNpv(flows, middle);
+          if (Math.abs(middleValue) < 1e-8) return middle;
+          if (Math.sign(middleValue) === Math.sign(lowValue)) {
+            low = middle;
+            lowValue = middleValue;
+          } else {
+            high = middle;
+            highValue = middleValue;
+          }
+        }
+        return (low + high) / 2;
+      };
+      const updateCashFlow = () => {
+        const rawFlows = $("cash-flows").value.split(",").map((value) => value.trim());
+        const flows = rawFlows.map(Number);
+        const discountRate = number("discount-rate");
+        if (rawFlows.some((value) => value === "") || flows.length < 2 || flows.length > 100 ||
+            !valid(...flows, discountRate) || discountRate <= -100) {
+          setText(["cash-npv", "cash-irr"], "Check inputs");
+          return;
+        }
+        $("cash-npv").textContent = money(cashFlowNpv(flows, discountRate / 100));
+        const irr = cashFlowIrr(flows);
+        $("cash-irr").textContent = irr === null ? "Not defined" : `${formatted(irr * 100, 2)}%`;
+      };
+      listen(["cash-flows", "discount-rate"], updateCashFlow);
+      updateCashFlow();
+
+      const portfolioKey = "smart-finance-portfolio-v1";
+      const validPosition = (position) => position && typeof position.symbol === "string" &&
+        Number.isFinite(position.shares) && position.shares > 0 &&
+        Number.isFinite(position.cost) && position.cost >= 0 &&
+        Number.isFinite(position.price) && position.price >= 0;
+      const loadPortfolio = () => {
+        try {
+          const saved = localStorage.getItem(portfolioKey);
+          if (!saved) return [];
+          const data = JSON.parse(saved);
+          if (!Array.isArray(data) || !data.every(validPosition)) throw new Error("Invalid saved portfolio.");
+          return data;
+        } catch {
+          $("portfolio-status").textContent = "Could not read saved portfolio data. It has not been changed.";
+          return [];
+        }
+      };
+      let portfolio = loadPortfolio();
+      const portfolioTotals = () => portfolio.reduce((totals, position) => {
+        totals.value += position.shares * position.price;
+        totals.cost += position.shares * position.cost;
+        return totals;
+      }, { value: 0, cost: 0 });
+      const savePortfolio = () => {
+        try {
+          localStorage.setItem(portfolioKey, JSON.stringify(portfolio));
+          $("portfolio-status").textContent = "Saved on this device.";
+        } catch {
+          $("portfolio-status").textContent = "Browser storage is unavailable; changes last only for this session.";
+        }
+      };
+      const createCell = (text) => {
+        const cell = document.createElement("td");
+        cell.textContent = text;
+        return cell;
+      };
+      const renderPortfolio = () => {
+        const totals = portfolioTotals();
+        $("portfolio-value").textContent = money(totals.value);
+        $("portfolio-cost").textContent = money(totals.cost);
+        $("portfolio-gain").textContent = money(totals.value - totals.cost);
+        $("portfolio-empty").classList.toggle("hidden", portfolio.length > 0);
+        $("portfolio-table").classList.toggle("hidden", portfolio.length === 0);
+        $("portfolio-clear").classList.toggle("hidden", portfolio.length === 0);
+        $("portfolio-rows").replaceChildren(...portfolio.map((position, index) => {
+          const row = document.createElement("tr");
+          row.append(createCell(position.symbol), createCell(formatted(position.shares, 4)));
+          const priceCell = document.createElement("td");
+          const priceInput = document.createElement("input");
+          priceInput.type = "number";
+          priceInput.min = "0";
+          priceInput.step = "any";
+          priceInput.value = String(position.price);
+          priceInput.setAttribute("aria-label", `Current price for ${position.symbol}`);
+          priceInput.dataset.priceIndex = String(index);
+          priceCell.append(priceInput);
+          row.append(priceCell, createCell(money(position.shares * position.price)));
+          row.append(createCell(money(position.shares * (position.price - position.cost))));
+          const actionCell = document.createElement("td");
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "remove-button";
+          remove.dataset.removeIndex = String(index);
+          remove.textContent = "Remove";
+          actionCell.append(remove);
+          row.append(actionCell);
+          return row;
+        }));
+      };
+      renderPortfolio();
+      $("portfolio-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const symbol = $("stock-symbol").value.trim().toUpperCase();
+        const shares = number("stock-shares");
+        const cost = number("stock-cost");
+        const price = number("stock-price");
+        if (!/^[A-Z0-9.-]{1,12}$/.test(symbol) || !valid(shares, cost, price) || shares <= 0 || cost < 0 || price < 0) {
+          $("portfolio-status").textContent = "Enter a valid ticker, positive share count, and non-negative prices.";
+          return;
+        }
+        portfolio.push({ symbol, shares, cost, price });
+        renderPortfolio();
+        savePortfolio();
+        event.currentTarget.reset();
+      });
+      $("portfolio-rows").addEventListener("change", (event) => {
+        const index = Number(event.target.dataset.priceIndex);
+        const price = Number(event.target.value);
+        if (Number.isInteger(index) && portfolio[index] && Number.isFinite(price) && price >= 0) {
+          portfolio[index].price = price;
+          renderPortfolio();
+          savePortfolio();
+        } else if (event.target.dataset.priceIndex !== undefined) {
+          $("portfolio-status").textContent = "Enter a valid non-negative price.";
+          renderPortfolio();
+        }
+      });
+      $("portfolio-rows").addEventListener("click", (event) => {
+        const index = Number(event.target.dataset.removeIndex);
+        if (!Number.isInteger(index) || !portfolio[index]) return;
+        portfolio.splice(index, 1);
+        renderPortfolio();
+        savePortfolio();
+      });
+      $("portfolio-clear").addEventListener("click", () => {
+        portfolio = [];
+        renderPortfolio();
+        savePortfolio();
+      });
+
+      const answerFinanceQuestion = (question) => {
+        const topic = question.toLowerCase();
+        if (/loan|mortgage|amort|payment/.test(topic)) {
+          return `Loan planner: monthly payment = principal × monthly rate ÷ (1 − (1 + monthly rate)^−number of payments). At 0% interest, it is principal ÷ payments. Extra payments reduce principal sooner. Current base payment: ${$("loan-payment").textContent}; estimated interest with extra payments: ${$("loan-extra-interest").textContent}.`;
+        }
+        if (/option|derivative|greek|black.?scholes/.test(topic)) {
+          return `Options: this tool estimates European option value with Black–Scholes, using price, strike, time, volatility, risk-free rate, and dividend yield. Delta estimates price sensitivity to the underlying; gamma is delta's sensitivity; theta estimates daily time decay. It does not predict actual market prices or model early exercise. Current estimate: ${$("option-price").textContent}.`;
+        }
+        if (/stock|portfolio|share|equity/.test(topic)) {
+          const totals = portfolioTotals();
+          return `Portfolio value is the sum of shares × manually entered price. Cost basis is shares × average cost; unrealized gain/loss is value − cost basis. Your entered positions total ${money(totals.value)} in value and ${money(totals.value - totals.cost)} unrealized gain/loss. Prices are manual, not live quotes.`;
+        }
+        if (/npv|irr|cash flow|discount/.test(topic)) {
+          return `NPV discounts each future cash flow back to today and includes the initial year-zero flow; positive NPV means the modeled flows exceed the chosen discount rate. IRR is the rate that makes NPV zero. Current NPV: ${$("cash-npv").textContent}; estimated IRR: ${$("cash-irr").textContent}.`;
+        }
+        if (/compound|growth|interest|return|investment/.test(topic)) {
+          return `Compound growth applies interest to the starting balance and accumulated interest: future value = principal × (1 + rate ÷ periods)^(periods × years). Current projection: ${$("compound-total").textContent}, including ${$("compound-earned").textContent} interest. Actual returns are uncertain.`;
+        }
+        if (/buy|sell|recommend|risk|advice/.test(topic)) {
+          return "I can explain formulas and compare scenarios, but I cannot make buy/sell recommendations. Consider diversification, fees, time horizon, and the possibility of loss; consult a qualified adviser for personal advice.";
+        }
+        return "I can explain loan payments, options and Greeks, portfolio gains, NPV/IRR, and compound growth. Ask about one of those topics; your question and portfolio data stay in this browser.";
+      };
+      const appendAssistantMessage = (text, role) => {
+        const message = document.createElement("div");
+        message.className = `assistant-message ${role}`;
+        message.textContent = text;
+        $("assistant-log").append(message);
+        $("assistant-log").scrollTop = $("assistant-log").scrollHeight;
+      };
+      $("assistant-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const question = $("assistant-question").value.trim();
+        if (!question) return;
+        appendAssistantMessage(question, "user");
+        appendAssistantMessage(answerFinanceQuestion(question), "assistant");
+        event.currentTarget.reset();
+      });
     })();
   </script>
 </body>
