@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4f0">
+  <title>Everyday Calculators</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #242621;
+      background: #f5f4f0;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #73766d;
+      --line: #e8e7e0;
+      --green: #2f674a;
+      --green-light: #e9f1eb;
+      --white: #fff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; min-width: 320px; }
+
+    button, input, select { font: inherit; }
+
+    .app-shell { display: flex; min-height: 100vh; }
+
+    aside {
+      width: 252px;
+      flex: 0 0 252px;
+      padding: 32px 18px;
+      background: #fff;
+      border-right: 1px solid var(--line);
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 12px; }
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--green);
+      color: white;
+      font-size: 21px;
+      font-weight: 650;
+    }
+    .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -.3px; }
+    .brand-caption { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .nav-label { margin: 40px 12px 12px; color: #999b93; font-size: 10px; font-weight: 700; letter-spacing: 1.1px; }
+    nav { display: grid; gap: 4px; }
+    .nav-button {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 12px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: #64675f;
+      text-align: left;
+      cursor: pointer;
+    }
+    .nav-button:hover { background: #f7f7f4; color: #292b26; }
+    .nav-button[aria-current="page"] { background: var(--green-light); color: var(--green); font-weight: 650; }
+    .nav-icon { width: 20px; text-align: center; font-size: 16px; }
+    .sidebar-note { margin: 48px 12px 0; color: #999b93; font-size: 12px; line-height: 1.6; }
+
+    main { width: min(100%, 1120px); margin: 0 auto; padding: 48px 56px 64px; }
+    .eyebrow { margin: 0 0 8px; color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(27px, 4vw, 36px); letter-spacing: -1.4px; }
+    .intro { margin: 10px 0 32px; color: var(--muted); font-size: 15px; line-height: 1.55; }
+    .calculator { display: none; }
+    .calculator.active { display: block; }
+    .panel {
+      max-width: 720px;
+      padding: 28px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--white);
+      box-shadow: 0 8px 26px rgb(31 39 29 / 3%);
+    }
+    .panel-heading { margin: 0 0 6px; font-size: 17px; letter-spacing: -.3px; }
+    .panel-description { margin: 0 0 25px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
+    .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .field { display: grid; align-content: start; gap: 8px; }
+    .field.full { grid-column: 1 / -1; }
+    label { color: #454840; font-size: 12px; font-weight: 650; }
+    input, select {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border: 1px solid #dedfd8;
+      border-radius: 8px;
+      outline: none;
+      background: #fff;
+      color: #292b26;
+    }
+    input:focus, select:focus { border-color: #6b9b7b; box-shadow: 0 0 0 3px rgb(47 103 74 / 10%); }
+    input::placeholder { color: #a4a69e; }
+    .result {
+      display: flex;
+      min-height: 76px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+      padding: 16px 18px;
+      border-radius: 10px;
+      background: #f4f7f3;
+    }
+    .result-label { color: #687368; font-size: 12px; }
+    .result-value { color: var(--green); font-size: clamp(20px, 4vw, 27px); font-weight: 700; letter-spacing: -.6px; text-align: right; overflow-wrap: anywhere; }
+    .result-sub { margin-top: 5px; color: var(--muted); font-size: 12px; }
+    .help { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .two-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
+    .two-results .result { min-height: 88px; margin: 0; align-items: flex-start; flex-direction: column; justify-content: center; }
+    .two-results .result-value { font-size: 21px; text-align: left; }
+    .inline-fields { display: grid; grid-template-columns: 1fr 130px; gap: 10px; }
+    .footer { margin-top: 26px; color: #989a92; font-size: 11px; }
+
+    @media (max-width: 760px) {
+      .app-shell { display: block; }
+      aside { width: 100%; padding: 16px 18px 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { padding: 0 2px; }
+      .nav-label, .sidebar-note { display: none; }
+      nav { display: flex; overflow-x: auto; gap: 5px; margin-top: 14px; padding-bottom: 4px; }
+      .nav-button { width: auto; flex: 0 0 auto; padding: 9px 10px; font-size: 12px; }
+      .nav-icon { width: auto; }
+      main { padding: 30px 20px 48px; }
+    }
+    @media (max-width: 500px) {
+      .panel { padding: 21px 17px; }
+      .fields, .fields.three { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .two-results { grid-template-columns: 1fr; }
+      .inline-fields { grid-template-columns: 1fr 105px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">÷</div>
+        <div>
+          <div class="brand-name">Everyday Calculators</div>
+          <div class="brand-caption">Small tools, clear answers</div>
+        </div>
+      </div>
+      <div class="nav-label">TOOLS</div>
+      <nav aria-label="Calculator tools">
+        <button class="nav-button" data-tool="basic" aria-current="page"><span class="nav-icon">＋</span>Basic arithmetic</button>
+        <button class="nav-button" data-tool="unit"><span class="nav-icon">↔</span>Unit converter</button>
+        <button class="nav-button" data-tool="tip"><span class="nav-icon">％</span>Tip &amp; split</button>
+        <button class="nav-button" data-tool="percentage"><span class="nav-icon">◉</span>Percentages</button>
+        <button class="nav-button" data-tool="date"><span class="nav-icon">▦</span>Date &amp; time</button>
+        <button class="nav-button" data-tool="finance"><span class="nav-icon">＄</span>Finance</button>
+      </nav>
+      <p class="sidebar-note">Straightforward calculators for everyday questions. Your inputs stay on this device.</p>
+    </aside>
+
+    <main>
+      <p class="eyebrow">Your everyday toolkit</p>
+      <h1 id="page-title">Basic arithmetic</h1>
+      <p class="intro" id="page-intro">A quick, no-fuss way to work out the numbers.</p>
+
+      <section class="calculator active" id="basic" aria-labelledby="basic-heading">
+        <div class="panel">
+          <h2 class="panel-heading" id="basic-heading">Quick calculation</h2>
+          <p class="panel-description">Enter two numbers and choose an operation.</p>
+          <div class="fields">
+            <div class="field"><label for="basic-a">First number</label><input id="basic-a" type="number" step="any" placeholder="e.g. 24"></div>
+            <div class="field"><label for="basic-op">Operation</label><select id="basic-op"><option value="add">Add (+)</option><option value="subtract">Subtract (−)</option><option value="multiply">Multiply (×)</option><option value="divide">Divide (÷)</option></select></div>
+            <div class="field"><label for="basic-b">Second number</label><input id="basic-b" type="number" step="any" placeholder="e.g. 6"></div>
+          </div>
+          <div class="result" aria-live="polite"><span class="result-label">Answer</span><span class="result-value" id="basic-result">Enter two numbers</span></div>
+        </div>
+      </section>
+
+      <section class="calculator" id="unit" aria-labelledby="unit-heading">
+        <div class="panel">
+          <h2 class="panel-heading" id="unit-heading">Unit converter</h2>
+          <p class="panel-description">Convert common measurements from one unit to another.</p>
+          <div class="fields">
+            <div class="field"><label for="unit-category">Measurement</label><select id="unit-category"><option value="length">Length</option><option value="weight">Weight</option><option value="temperature">Temperature</option><option value="volume">Volume</option></select></div>
+            <div class="field"><label for="unit-value">Amount</label><input id="unit-value" type="number" step="any" placeholder="Enter a value"></div>
+            <div class="field"><label for="unit-from">From</label><select id="unit-from"></select></div>
+            <div class="field"><label for="unit-to">To</label><select id="unit-to"></select></div>
+          </div>
+          <div class="result" aria-live="polite"><span class="result-label">Converted amount</span><span class="result-value" id="unit-result">Enter an amount</span></div>
+        </div>
+      </section>
+
+      <section class="calculator" id="tip" aria-labelledby="tip-heading">
+        <div class="panel">
+          <h2 class="panel-heading" id="tip-heading">Tip &amp; bill split</h2>
+          <p class="panel-description">See the tip, total bill, and each person’s share. Amounts stay in the currency you enter.</p>
+          <div class="fields three">
+            <div class="field"><label for="tip-bill">Bill amount</label><input id="tip-bill" type="number" min="0" step="any" placeholder="e.g. 68.50"></div>
+            <div class="field"><label for="tip-rate">Tip percent</label><input id="tip-rate" type="number" min="0" step="any" value="18"></div>
+            <div class="field"><label for="tip-people">People</label><input id="tip-people" type="number" min="1" step="1" value="1"></div>
+          </div>
+          <div class="two-results" aria-live="polite">
+            <div class="result"><span class="result-label">Tip amount</span><span class="result-value" id="tip-amount">—</span></div>
+            <div class="result"><span class="result-label">Total bill</span><span class="result-value" id="tip-total">—</span></div>
+            <div class="result"><span class="result-label">Per person</span><span class="result-value" id="tip-share">—</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="calculator" id="percentage" aria-labelledby="percentage-heading">
+        <div class="panel">
+          <h2 class="panel-heading" id="percentage-heading">Percentage calculator</h2>
+          <p class="panel-description">Find a percentage of a number, or compare the change between two values.</p>
+          <div class="field">
+            <label for="percent-rate">What is this percent of a number?</label>
+            <div class="inline-fields"><input id="percent-rate" type="number" step="any" placeholder="Percent"><input id="percent-base" type="number" step="any" placeholder="Number"></div>
+          </div>
+          <div class="result" aria-live="polite"><span class="result-label">Percentage amount</span><span class="result-value" id="percent-result">Enter both values</span></div>
+          <div class="field" style="margin-top:24px">
+            <label for="change-old">Percentage change from one value to another</label>
+            <div class="inline-fields"><input id="change-old" type="number" step="any" placeholder="Starting value"><input id="change-new" type="number" step="any" placeholder="New value"></div>
+          </div>
+          <div class="result" aria-live="polite"><span class="result-label">Change</span><span><span class="result-value" id="change-result">Enter both values</span><span class="result-sub" id="change-direction"></span></span></div>
+        </div>
+      </section>
+
+      <section class="calculator" id="date" aria-labelledby="date-heading">
+        <div class="panel">
+          <h2 class="panel-heading" id="date-heading">Date calculator</h2>
+          <p class="panel-description">Count the days between dates or find a date a number of days away.</p>
+          <div class="fields">
+            <div class="field"><label for="date-start">Start date</label><input id="date-start" type="date"></div>
+            <div class="field"><label for="date-end">End date</label><input id="date-end" type="date"></div>
+          </div>
+          <div class="result" aria-live="polite"><span class="result-label">Time between</span><span class="result-value" id="date-diff">Choose two dates</span></div>
+          <div class="field" style="margin-top:24px">
+            <label for="date-offset">Add or subtract days from the start date</label>
+            <div class="inline-fields"><input id="date-offset" type="number" step="1" placeholder="Number of days"><input id="date-offset-result" type="text" aria-label="Date after adding or subtracting days" readonly placeholder="Result date"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="calculator" id="finance" aria-labelledby="finance-heading">
+        <div class="panel">
+          <h2 class="panel-heading" id="finance-heading">Loan payment estimate</h2>
+          <p class="panel-description">Estimate monthly payments and total interest for a fixed-rate loan. Amounts stay in the currency you enter.</p>
+          <div class="fields">
+            <div class="field"><label for="loan-amount">Loan amount</label><input id="loan-amount" type="number" min="0" step="any" placeholder="e.g. 25000"></div>
+            <div class="field"><label for="loan-rate">Annual interest rate (%)</label><input id="loan-rate" type="number" min="0" step="any" placeholder="e.g. 6.5"></div>
+            <div class="field"><label for="loan-years">Loan term (years)</label><input id="loan-years" type="number" min="0" step="any" placeholder="e.g. 5"></div>
+          </div>
+          <div class="two-results" aria-live="polite">
+            <div class="result"><span class="result-label">Monthly payment</span><span class="result-value" id="loan-payment">—</span></div>
+            <div class="result"><span class="result-label">Total interest</span><span class="result-value" id="loan-interest">—</span></div>
+          </div>
+          <p class="help">Estimate excludes taxes, fees, and other charges. Actual payments may differ.</p>
+        </div>
+        <div class="panel" style="margin-top:18px">
+          <h2 class="panel-heading">Compound interest</h2>
+          <p class="panel-description">Estimate how savings grow when interest is added regularly. Amounts stay in the currency you enter.</p>
+          <div class="fields">
+            <div class="field"><label for="compound-principal">Starting amount</label><input id="compound-principal" type="number" min="0" step="any" placeholder="e.g. 1000"></div>
+            <div class="field"><label for="compound-rate">Annual interest rate (%)</label><input id="compound-rate" type="number" min="0" step="any" placeholder="e.g. 4"></div>
+            <div class="field"><label for="compound-years">Years</label><input id="compound-years" type="number" min="0" step="any" placeholder="e.g. 10"></div>
+            <div class="field"><label for="compound-frequency">Compounding</label><select id="compound-frequency"><option value="1">Yearly</option><option value="2">Twice a year</option><option value="4">Quarterly</option><option value="12" selected>Monthly</option><option value="365">Daily</option></select></div>
+          </div>
+          <div class="two-results" aria-live="polite">
+            <div class="result"><span class="result-label">Future value</span><span class="result-value" id="compound-total">—</span></div>
+            <div class="result"><span class="result-label">Interest earned</span><span class="result-value" id="compound-earned">—</span></div>
+          </div>
+        </div>
+      </section>
+      <p class="footer">Works offline · Calculations happen in your browser</p>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const number = (id) => {
+        const value = $(id).value.trim();
+        return value === "" ? null : Number(value);
+      };
+      const valid = (...values) => values.every((value) => value !== null && Number.isFinite(value));
+      const formatted = (value, maximumFractionDigits = 2) =>
+        new Intl.NumberFormat(undefined, { maximumFractionDigits }).format(value);
+      const money = (value) => new Intl.NumberFormat(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(value);
+
+      const toolCopy = {
+        basic: ["Basic arithmetic", "A quick, no-fuss way to work out the numbers."],
+        unit: ["Unit converter", "Switch between common units of measurement."],
+        tip: ["Tip & bill split", "Work out a tip and split the bill with ease."],
+        percentage: ["Percentages", "Work out percentages and compare changes."],
+        date: ["Date & time", "Count days between dates or plan ahead."],
+        finance: ["Finance", "Get a simple estimate for loans and savings."]
+      };
+
+      document.querySelectorAll(".nav-button").forEach((button) => {
+        button.addEventListener("click", () => {
+          const tool = button.dataset.tool;
+          document.querySelectorAll(".nav-button").forEach((item) => item.removeAttribute("aria-current"));
+          document.querySelectorAll(".calculator").forEach((section) => section.classList.remove("active"));
+          button.setAttribute("aria-current", "page");
+          $(tool).classList.add("active");
+          $("page-title").textContent = toolCopy[tool][0];
+          $("page-intro").textContent = toolCopy[tool][1];
+        });
+      });
+
+      const basicResult = () => {
+        const a = number("basic-a");
+        const b = number("basic-b");
+        if (!valid(a, b)) {
+          $("basic-result").textContent = "Enter two numbers";
+          return;
+        }
+        const operations = {
+          add: () => a + b,
+          subtract: () => a - b,
+          multiply: () => a * b,
+          divide: () => a / b
+        };
+        if ($("basic-op").value === "divide" && b === 0) {
+          $("basic-result").textContent = "Cannot divide by zero";
+          return;
+        }
+        $("basic-result").textContent = formatted(operations[$("basic-op").value]());
+      };
+      ["basic-a", "basic-b", "basic-op"].forEach((id) => $(id).addEventListener("input", basicResult));
+
+      const unitDefinitions = {
+        length: {
+          meters: ["Meters (m)", 1], kilometers: ["Kilometers (km)", 1000],
+          centimeters: ["Centimeters (cm)", .01], millimeters: ["Millimeters (mm)", .001],
+          miles: ["Miles (mi)", 1609.344], yards: ["Yards (yd)", .9144],
+          feet: ["Feet (ft)", .3048], inches: ["Inches (in)", .0254]
+        },
+        weight: {
+          kilograms: ["Kilograms (kg)", 1], grams: ["Grams (g)", .001],
+          milligrams: ["Milligrams (mg)", .000001], pounds: ["Pounds (lb)", .45359237],
+          ounces: ["Ounces (oz)", .028349523125], metricTons: ["Metric tonnes (t)", 1000]
+        },
+        volume: {
+          liters: ["Liters (L)", 1], milliliters: ["Milliliters (mL)", .001],
+          cubicMeters: ["Cubic meters (m³)", 1000], usGallons: ["US gallons (gal)", 3.785411784],
+          usQuarts: ["US quarts (qt)", .946352946], usCups: ["US cups", .2365882365],
+          usFluidOunces: ["US fluid ounces (fl oz)", .0295735295625]
+        },
+        temperature: {
+          celsius: ["Celsius (°C)"], fahrenheit: ["Fahrenheit (°F)"], kelvin: ["Kelvin (K)"]
+        }
+      };
+
+      const populateUnits = () => {
+        const category = $("unit-category").value;
+        const units = unitDefinitions[category];
+        ["unit-from", "unit-to"].forEach((id) => {
+          const select = $(id);
+          const prior = select.value;
+          select.replaceChildren(...Object.entries(units).map(([key, details]) => {
+            const option = document.createElement("option");
+            option.value = key;
+            option.textContent = details[0];
+            return option;
+          }));
+          if (units[prior]) select.value = prior;
+        });
+        if ($("unit-from").value === $("unit-to").value) {
+          const options = $("unit-to").options;
+          if (options.length > 1) options[1].selected = true;
+        }
+        convertUnit();
+      };
+      const convertUnit = () => {
+        const value = number("unit-value");
+        if (!valid(value)) {
+          $("unit-result").textContent = "Enter an amount";
+          return;
+        }
+        const category = $("unit-category").value;
+        const from = $("unit-from").value;
+        const to = $("unit-to").value;
+        let result;
+        if (category === "temperature") {
+          const celsius = from === "celsius" ? value : from === "fahrenheit" ? (value - 32) * 5 / 9 : value - 273.15;
+          result = to === "celsius" ? celsius : to === "fahrenheit" ? celsius * 9 / 5 + 32 : celsius + 273.15;
+        } else {
+          result = value * unitDefinitions[category][from][1] / unitDefinitions[category][to][1];
+        }
+        $("unit-result").textContent = `${formatted(result, 6)} ${unitDefinitions[category][to][0].match(/\((.*?)\)/)?.[1] || ""}`.trim();
+      };
+      $("unit-category").addEventListener("change", populateUnits);
+      ["unit-from", "unit-to"].forEach((id) => $(id).addEventListener("change", convertUnit));
+      $("unit-value").addEventListener("input", convertUnit);
+      populateUnits();
+
+      const updateTip = () => {
+        const bill = number("tip-bill");
+        const rate = number("tip-rate");
+        const people = number("tip-people");
+        if (!valid(bill, rate, people) || bill < 0 || rate < 0 || people < 1) {
+          ["tip-amount", "tip-total", "tip-share"].forEach((id) => $(id).textContent = "—");
+          return;
+        }
+        const tip = bill * rate / 100;
+        $("tip-amount").textContent = money(tip);
+        $("tip-total").textContent = money(bill + tip);
+        $("tip-share").textContent = money((bill + tip) / people);
+      };
+      ["tip-bill", "tip-rate", "tip-people"].forEach((id) => $(id).addEventListener("input", updateTip));
+
+      const updatePercentage = () => {
+        const rate = number("percent-rate");
+        const base = number("percent-base");
+        $("percent-result").textContent = valid(rate, base) ? formatted(rate * base / 100) : "Enter both values";
+        const oldValue = number("change-old");
+        const newValue = number("change-new");
+        if (!valid(oldValue, newValue)) {
+          $("change-result").textContent = "Enter both values";
+          $("change-direction").textContent = "";
+        } else if (oldValue === 0) {
+          $("change-result").textContent = "Not defined";
+          $("change-direction").textContent = "A percentage change from zero cannot be calculated.";
+        } else {
+          const change = (newValue - oldValue) / Math.abs(oldValue) * 100;
+          $("change-result").textContent = `${formatted(Math.abs(change))}%`;
+          $("change-direction").textContent = change > 0 ? " increase" : change < 0 ? " decrease" : " no change";
+        }
+      };
+      ["percent-rate", "percent-base", "change-old", "change-new"].forEach((id) => $(id).addEventListener("input", updatePercentage));
+
+      const parseDate = (id) => {
+        const value = $(id).value;
+        if (!value) return null;
+        const [year, month, day] = value.split("-").map(Number);
+        return Date.UTC(year, month - 1, day);
+      };
+      const formatDate = (date) => new Intl.DateTimeFormat(undefined, {
+        year: "numeric", month: "short", day: "numeric", timeZone: "UTC"
+      }).format(date);
+      const updateDate = () => {
+        const start = parseDate("date-start");
+        const end = parseDate("date-end");
+        if (start === null || end === null) $("date-diff").textContent = "Choose two dates";
+        else {
+          const days = Math.round((end - start) / 86400000);
+          const direction = days < 0 ? " earlier" : days > 0 ? " later" : "";
+          $("date-diff").textContent = `${formatted(Math.abs(days), 0)} ${Math.abs(days) === 1 ? "day" : "days"}${direction}`;
+        }
+        const offset = number("date-offset");
+        if (start === null || offset === null || !Number.isInteger(offset)) {
+          $("date-offset-result").value = "";
+        } else {
+          $("date-offset-result").value = formatDate(new Date(start + offset * 86400000));
+        }
+      };
+      ["date-start", "date-end", "date-offset"].forEach((id) => $(id).addEventListener("input", updateDate));
+
+      const updateLoan = () => {
+        const principal = number("loan-amount");
+        const annualRate = number("loan-rate");
+        const years = number("loan-years");
+        if (!valid(principal, annualRate, years) || principal < 0 || annualRate < 0 || years <= 0) {
+          $("loan-payment").textContent = "—";
+          $("loan-interest").textContent = "—";
+          return;
+        }
+        const count = years * 12;
+        const monthlyRate = annualRate / 100 / 12;
+        const payment = monthlyRate === 0
+          ? principal / count
+          : principal * monthlyRate / (1 - Math.pow(1 + monthlyRate, -count));
+        $("loan-payment").textContent = money(payment);
+        $("loan-interest").textContent = money(payment * count - principal);
+      };
+      ["loan-amount", "loan-rate", "loan-years"].forEach((id) => $(id).addEventListener("input", updateLoan));
+
+      const updateCompound = () => {
+        const principal = number("compound-principal");
+        const annualRate = number("compound-rate");
+        const years = number("compound-years");
+        const frequency = number("compound-frequency");
+        if (!valid(principal, annualRate, years, frequency) || principal < 0 || annualRate < 0 || years < 0) {
+          $("compound-total").textContent = "—";
+          $("compound-earned").textContent = "—";
+          return;
+        }
+        const futureValue = principal * Math.pow(1 + annualRate / 100 / frequency, frequency * years);
+        $("compound-total").textContent = money(futureValue);
+        $("compound-earned").textContent = money(futureValue - principal);
+      };
+      ["compound-principal", "compound-rate", "compound-years", "compound-frequency"].forEach((id) => $(id).addEventListener("input", updateCompound));
+    })();
+  </script>
+</body>
+</html>
