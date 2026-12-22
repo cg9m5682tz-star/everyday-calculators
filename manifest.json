@@ -1,0 +1,18 @@
+{
+  "name": "Smart Finance Lab",
+  "short_name": "Finance Lab",
+  "description": "Private, offline-friendly everyday calculators and financial planning tools.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f4f0",
+  "theme_color": "#f5f4f0",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

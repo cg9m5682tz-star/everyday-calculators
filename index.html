@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f4f0">
+  <meta name="description" content="A private, offline-friendly toolkit for everyday arithmetic and financial planning.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
   <title>Smart Finance Lab</title>
   <style>
     :root {
@@ -25,6 +30,22 @@
     body { margin: 0; min-width: 320px; }
 
     button, input, select { font: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 3px solid #86b698;
+      outline-offset: 2px;
+    }
+    .skip-link {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      z-index: 10;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--green);
+      color: #fff;
+      transform: translateY(-150%);
+    }
+    .skip-link:focus { transform: translateY(0); }
 
     .app-shell { display: flex; min-height: 100vh; }
 
@@ -147,6 +168,17 @@
     .assistant-message { max-width: 90%; padding: 12px 14px; border-radius: 12px; background: #f2f4ef; font-size: 13px; line-height: 1.55; white-space: pre-wrap; }
     .assistant-message.user { justify-self: end; background: var(--green-light); }
     .assistant-compose { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+    .agent-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .agent-action {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 12px;
+      background: #fff;
+      color: var(--green);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .agent-action:hover { background: var(--green-light); }
     .status { min-height: 18px; color: var(--muted); font-size: 12px; }
     .hidden { display: none !important; }
     .footer { margin-top: 26px; color: #989a92; font-size: 11px; }
@@ -174,6 +206,7 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="app-shell">
     <aside>
       <div class="brand">
@@ -185,18 +218,18 @@
       </div>
       <div class="nav-label">TOOLS</div>
       <nav aria-label="Calculator tools">
-        <button class="nav-button" data-tool="basic" aria-current="page"><span class="nav-icon">＋</span>Basic arithmetic</button>
-        <button class="nav-button" data-tool="unit"><span class="nav-icon">↔</span>Unit converter</button>
-        <button class="nav-button" data-tool="tip"><span class="nav-icon">％</span>Tip &amp; split</button>
-        <button class="nav-button" data-tool="percentage"><span class="nav-icon">◉</span>Percentages</button>
-        <button class="nav-button" data-tool="date"><span class="nav-icon">▦</span>Date &amp; time</button>
-        <button class="nav-button" data-tool="finance"><span class="nav-icon">＄</span>Finance Lab</button>
-        <button class="nav-button" data-tool="advisor"><span class="nav-icon">✦</span>Finance Guide</button>
+        <button type="button" class="nav-button" data-tool="basic" aria-controls="basic" aria-current="page"><span class="nav-icon" aria-hidden="true">＋</span>Basic arithmetic</button>
+        <button type="button" class="nav-button" data-tool="unit" aria-controls="unit"><span class="nav-icon" aria-hidden="true">↔</span>Unit converter</button>
+        <button type="button" class="nav-button" data-tool="tip" aria-controls="tip"><span class="nav-icon" aria-hidden="true">％</span>Tip &amp; split</button>
+        <button type="button" class="nav-button" data-tool="percentage" aria-controls="percentage"><span class="nav-icon" aria-hidden="true">◉</span>Percentages</button>
+        <button type="button" class="nav-button" data-tool="date" aria-controls="date"><span class="nav-icon" aria-hidden="true">▦</span>Date &amp; time</button>
+        <button type="button" class="nav-button" data-tool="finance" aria-controls="finance"><span class="nav-icon" aria-hidden="true">＄</span>Finance Lab</button>
+        <button type="button" class="nav-button" data-tool="advisor" aria-controls="advisor"><span class="nav-icon" aria-hidden="true">✦</span>Finance Assistant</button>
       </nav>
       <p class="sidebar-note">Finance tools for planning and learning. Portfolio data stays on this device; prices are entered manually.</p>
     </aside>
 
-    <main>
+    <main id="main-content" tabindex="-1">
       <p class="eyebrow">Your everyday toolkit</p>
       <h1 id="page-title">Basic arithmetic</h1>
       <p class="intro" id="page-intro">A quick, no-fuss way to work out the numbers.</p>
@@ -375,10 +408,18 @@
       </section>
       <section class="calculator" id="advisor" aria-labelledby="advisor-heading">
         <div class="panel">
-          <h2 class="panel-heading" id="advisor-heading">Finance guide</h2>
-          <p class="panel-description">Ask about loans, option Greeks, portfolio returns, NPV, or compound growth. This private, rules-based guide runs in your browser; it is not a generative AI model or financial adviser.</p>
+          <h2 class="panel-heading" id="advisor-heading">Finance assistant</h2>
+          <p class="panel-description">Ask about loans, option Greeks, portfolio returns, NPV, or compound growth. You can also ask the assistant to open another tool. This private, rules-based agent runs in your browser; it is not a generative AI model or financial adviser.</p>
           <div class="assistant-log" id="assistant-log" aria-live="polite">
-            <div class="assistant-message">Hi! I can explain the formulas used here and summarize your entered figures. Try asking about loan payments, options, your portfolio, NPV/IRR, or compound growth.</div>
+            <div class="assistant-message">Hi! I can explain finance formulas, summarize entered figures, and move between calculator tabs. Try “open Finance Lab” or ask about loan payments, options, your portfolio, NPV/IRR, or compound growth.</div>
+          </div>
+          <div class="agent-actions" aria-label="Open a calculator">
+            <button class="agent-action" type="button" data-open-tool="basic">Open arithmetic</button>
+            <button class="agent-action" type="button" data-open-tool="unit">Open unit converter</button>
+            <button class="agent-action" type="button" data-open-tool="tip">Open tip &amp; split</button>
+            <button class="agent-action" type="button" data-open-tool="percentage">Open percentages</button>
+            <button class="agent-action" type="button" data-open-tool="date">Open date &amp; time</button>
+            <button class="agent-action" type="button" data-open-tool="finance">Open Finance Lab</button>
           </div>
           <form id="assistant-form">
             <div class="assistant-compose">
@@ -425,20 +466,31 @@
         percentage: ["Percentages", "Work out percentages and compare changes."],
         date: ["Date & time", "Count days between dates or plan ahead."],
         finance: ["Finance Lab", "Analyze loans, options, investments, and your portfolio."],
-        advisor: ["Finance Guide", "Get private, on-device explanations of common finance concepts."]
+        advisor: ["Finance Assistant", "Navigate tools and get private, on-device explanations of common finance concepts."]
       };
 
       const navButtons = document.querySelectorAll(".nav-button");
       const calculators = document.querySelectorAll(".calculator");
+      const activateTool = (tool) => {
+        const button = document.querySelector(`.nav-button[data-tool="${tool}"]`);
+        if (!button || !$(tool)) return false;
+        navButtons.forEach((item) => item.removeAttribute("aria-current"));
+        calculators.forEach((section) => section.classList.remove("active"));
+        button.setAttribute("aria-current", "page");
+        $(tool).classList.add("active");
+        $("page-title").textContent = toolCopy[tool][0];
+        $("page-intro").textContent = toolCopy[tool][1];
+        return true;
+      };
       navButtons.forEach((button) => {
+        button.addEventListener("click", () => activateTool(button.dataset.tool));
+      });
+      document.querySelectorAll("[data-open-tool]").forEach((button) => {
         button.addEventListener("click", () => {
-          const tool = button.dataset.tool;
-          navButtons.forEach((item) => item.removeAttribute("aria-current"));
-          calculators.forEach((section) => section.classList.remove("active"));
-          button.setAttribute("aria-current", "page");
-          $(tool).classList.add("active");
-          $("page-title").textContent = toolCopy[tool][0];
-          $("page-intro").textContent = toolCopy[tool][1];
+          const tool = button.dataset.openTool;
+          if (activateTool(tool)) {
+            appendAssistantMessage(`Opened ${toolCopy[tool][0]}.`, "assistant");
+          }
         });
       });
 
@@ -852,7 +904,30 @@
         savePortfolio();
       });
 
+      const navigationRoutes = [
+        { tool: "basic", terms: ["basic arithmetic", "basic calculator", "arithmetic"] },
+        { tool: "unit", terms: ["unit converter", "unit conversion"] },
+        { tool: "tip", terms: ["tip and split", "tip & split", "tip", "bill split"] },
+        { tool: "percentage", terms: ["percentage", "percent"] },
+        { tool: "date", terms: ["date and time", "date & time", "date", "time"] },
+        { tool: "finance", terms: ["finance lab", "loan planner", "loan", "option", "portfolio", "npv", "irr", "compound", "investment"] },
+        { tool: "advisor", terms: ["finance assistant", "finance guide", "assistant", "advisor"] }
+      ];
+      const navigateFromQuestion = (question) => {
+        const normalized = question.toLowerCase();
+        if (!/\b(go to|open|show|take me to|switch to|navigate to)\b/.test(normalized)) return null;
+        const route = navigationRoutes.find(({ terms }) =>
+          terms.some((term) => normalized.includes(term))
+        );
+        if (!route) {
+          return "I can open Basic arithmetic, Unit converter, Tip & split, Percentages, Date & time, Finance Lab, or the Finance Assistant. Which one would you like?";
+        }
+        activateTool(route.tool);
+        return `Opened ${toolCopy[route.tool][0]} for you.`;
+      };
       const answerFinanceQuestion = (question) => {
+        const navigationAnswer = navigateFromQuestion(question);
+        if (navigationAnswer) return navigationAnswer;
         const topic = question.toLowerCase();
         if (/loan|mortgage|amort|payment/.test(topic)) {
           return `Loan planner: monthly payment = principal × monthly rate ÷ (1 − (1 + monthly rate)^−number of payments). At 0% interest, it is principal ÷ payments. Extra payments reduce principal sooner. Current base payment: ${$("loan-payment").textContent}; estimated interest with extra payments: ${$("loan-extra-interest").textContent}.`;
@@ -890,6 +965,10 @@
         appendAssistantMessage(answerFinanceQuestion(question), "assistant");
         event.currentTarget.reset();
       });
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => navigator.serviceWorker.register("sw.js"));
+      }
     })();
   </script>
 </body>
